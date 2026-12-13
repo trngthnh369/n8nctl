@@ -10,7 +10,7 @@ import type {
   Severity,
 } from './types.js';
 
-const SECRET_PATTERNS: Array<{ name: string; re: RegExp }> = [
+export const SECRET_PATTERNS: Array<{ name: string; re: RegExp }> = [
   { name: 'Bearer token', re: /Bearer\s+[A-Za-z0-9\-._~+/]{20,}/ },
   { name: 'JWT', re: /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/ },
   { name: 'AWS access key', re: /AKIA[0-9A-Z]{16}/ },
@@ -27,12 +27,17 @@ const SECRET_PATTERNS: Array<{ name: string; re: RegExp }> = [
   { name: 'OpenAI API key', re: /sk-(proj-)?[A-Za-z0-9_-]{32,}/ },
   { name: 'Anthropic API key', re: /sk-ant-[A-Za-z0-9_-]{32,}/ },
   { name: 'PEM private key', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY-----/ },
-  { name: 'SSH private key header', re: /-----BEGIN OPENSSH PRIVATE KEY-----/ },
   {
     name: 'Generic api_key=',
     re: /["']?(api[_-]?key|apikey|secret|password|token)["']?\s*[:=]\s*["'][A-Za-z0-9_\-]{16,}["']/i,
   },
 ];
+
+function redactSecretSnippet(raw: string): string {
+  const clean = raw.replace(/\s+/g, ' ').trim();
+  if (clean.length <= 6) return '***';
+  return `${clean.slice(0, 4)}***`;
+}
 
 export function validate(
   workflow: unknown,
@@ -203,8 +208,13 @@ export function validate(
   // Layer 4: Secret leakage
   const raw = JSON.stringify(workflow);
   for (const pat of SECRET_PATTERNS) {
-    const m = raw.match(pat.re);
-    if (m) push('CRITICAL', 'E050', `hardcoded ${pat.name} detected: ${m[0].slice(0, 30)}...`);
+    const flags = pat.re.flags.includes('g') ? pat.re.flags : `${pat.re.flags}g`;
+    const globalRe = new RegExp(pat.re.source, flags);
+    let m: RegExpExecArray | null;
+    while ((m = globalRe.exec(raw)) !== null) {
+      push('CRITICAL', 'E050', `hardcoded ${pat.name} detected (${redactSecretSnippet(m[0])})`);
+      if (m[0].length === 0) globalRe.lastIndex++;
+    }
   }
 
   // Layer 6: Node parameter type check

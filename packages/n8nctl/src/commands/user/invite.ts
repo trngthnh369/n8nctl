@@ -20,9 +20,13 @@ interface InviteResultEntry {
 export async function userInviteHandler(
   factory: Factory,
   opts: InviteOpts,
-  args: string[],
+  args: unknown[],
 ): Promise<void> {
-  const emails = args.filter(Boolean);
+  // Commander v12 passes variadic <emails...> as one nested array inside rest.
+  const emails = (args as unknown[])
+    .flat(Infinity)
+    .map((v) => (typeof v === 'string' ? v.trim() : ''))
+    .filter(Boolean);
   const role = opts.role ?? 'global:member';
   if (!GLOBAL_ROLES.includes(role as (typeof GLOBAL_ROLES)[number])) {
     throw new ValidationError(`Invalid role "${role}"`, `Pick one of: ${GLOBAL_ROLES.join(', ')}`);

@@ -35,10 +35,10 @@ export function createIoStreams(
   colorSetting?: ColorSetting,
 ): IoStreams {
   const stdoutTTY = Boolean(process.stdout.isTTY);
-  const noColor = 'NO_COLOR' in process.env || process.env.NO_COLOR === '1';
+  const noColor = Boolean(process.env.NO_COLOR);
   const forceColor = process.env.FORCE_COLOR === '1' || process.env.FORCE_COLOR === 'true';
   // Precedence (contract §6): NO_COLOR/FORCE_COLOR env > config settings.color >
-  // TTY auto-detect. NO_COLOR is a hard override-off; FORCE_COLOR override-on.
+  // TTY auto-detect. NO_COLOR (non-empty per no-color.org) is override-off; FORCE_COLOR override-on.
   const isColorEnabled = noColor
     ? false
     : forceColor
@@ -51,6 +51,8 @@ export function createIoStreams(
 
   if (!isColorEnabled) {
     chalk.level = 0;
+  } else if (!stdoutTTY && chalk.level === 0) {
+    chalk.level = 1;
   }
 
   const logFormat: LogFormat =

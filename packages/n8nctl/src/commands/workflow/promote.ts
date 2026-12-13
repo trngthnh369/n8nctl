@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { withAction } from '../../lib/runtime.js';
+import { printMutation } from '../../lib/output.js';
 import { ValidationError, ApiError } from '../../lib/errors.js';
 import { c } from '../../lib/io.js';
 import { stripReadOnlyFields } from '../../lib/workflow-body.js';
@@ -120,9 +121,12 @@ export async function promoteHandler(
   // 3. Plan the credential remap (pure).
   const plan = planPromotion(source, targetCredentials, mapEntries);
 
+  const machineReadable = Boolean(factory.flags.json || factory.flags.jq || factory.flags.template);
+  const humanOut = machineReadable ? factory.io.stderr : factory.io.stdout;
+
   // Report (redacted) up front.
-  factory.io.stdout.write(`${c.bold('Credential mapping')} (source → ${opts.to}):\n`);
-  factory.io.stdout.write(formatMappingReport(plan) + '\n');
+  humanOut.write(`${c.bold('Credential mapping')} (source → ${opts.to}):\n`);
+  humanOut.write(formatMappingReport(plan) + '\n');
 
   // 4. Gate on unresolved. --allow-unmapped only forgives 'missing' (keeps the
   //    source ref); 'ambiguous' ALWAYS blocks (silent mis-binding risk).
@@ -152,11 +156,11 @@ export async function promoteHandler(
 
   const changes = existing ? computeDiff(existing, plan.workflow) : [];
   if (existing) {
-    factory.io.stdout.write(
+    humanOut.write(
       `\n${c.bold('Target diff')} (${existing.id} "${source.name}"): ${changes.length} change(s)\n`,
     );
   } else {
-    factory.io.stdout.write(`\n${c.dim('Target has no workflow named')} "${source.name}" — will CREATE\n`);
+    humanOut.write(`\n${c.dim('Target has no workflow named')} "${source.name}" — will CREATE\n`);
   }
 
   // 6. Artifacts for harness-style gating.
@@ -174,7 +178,20 @@ export async function promoteHandler(
   }
 
   if (factory.flags.dryRun) {
-    factory.io.stdout.write(
+    await printMutation(
+      { io: factory.io, opts: factory.flags },
+      {
+        dryRun: true,
+        sourceId: id,
+        to: opts.to,
+        action: existing ? 'update' : 'create',
+        targetId: existing?.id ?? null,
+        name: source.name,
+        activate: Boolean(opts.activate),
+        diffCount: changes.length,
+        mappingsCount: plan.mappings.length,
+        unresolvedCount: plan.unresolved.length,
+      },
       `\n${c.yellow('[dry-run]')} would ${existing ? `update ${existing.id}` : 'create'} on ${opts.to}${opts.activate ? ' + activate' : ''}\n`,
     );
     return;

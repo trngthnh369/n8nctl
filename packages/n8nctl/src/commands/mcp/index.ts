@@ -106,13 +106,25 @@ function buildMcpInfo(host: string, opts: McpCommonOpts = {}) {
   };
 }
 
+async function resolveMcpHost(factory: Factory, endpointOverride?: string): Promise<string> {
+  if (endpointOverride) {
+    try {
+      return new URL(endpointOverride).origin;
+    } catch {
+      return endpointOverride;
+    }
+  }
+  const auth = await factory.auth();
+  return auth.host;
+}
+
 export async function mcpInfoHandler(
   factory: Factory,
   opts: McpCommonOpts,
   _args: string[],
 ): Promise<void> {
-  const auth = await factory.auth();
-  const info = buildMcpInfo(auth.host, opts);
+  const host = await resolveMcpHost(factory, opts.endpoint);
+  const info = buildMcpInfo(host, opts);
   await printData(info, { io: factory.io, opts: factory.flags });
 }
 
@@ -121,9 +133,9 @@ export async function mcpConfigHandler(
   opts: McpConfigOpts,
   _args: string[],
 ): Promise<void> {
-  const auth = await factory.auth();
+  const host = await resolveMcpHost(factory, opts.endpoint);
   const client = opts.client ?? 'claude';
-  const endpoint = buildMcpEndpoint(auth.host, opts.endpoint);
+  const endpoint = buildMcpEndpoint(host, opts.endpoint);
   const serverName = opts.serverName ?? 'n8n';
   const tokenEnv = opts.tokenEnv ?? 'N8N_MCP_TOKEN';
   const config = buildClientConfig(client, endpoint, serverName, tokenEnv);
@@ -183,7 +195,13 @@ export async function mcpCompareHandler(
     }),
   );
 
-  if (!factory.flags.json && !factory.flags.jq && !factory.flags.template) {
+  if (
+    factory.io.isTTY &&
+    !factory.flags.json &&
+    !factory.flags.jq &&
+    !factory.flags.template &&
+    factory.flags.outputFormat !== 'json'
+  ) {
     factory.io.stdout.write(
       `\n${c.bold('Recommended:')} keep n8nctl focused on validation, packaging, promotion, rollback, and agent-safe guardrails.\n`,
     );

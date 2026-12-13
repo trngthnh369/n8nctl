@@ -34,7 +34,7 @@ function main(): void {
   }
 
   if (result.issues.length > 0) {
-    console.error('\n❌ VALIDATION FAILED\n');
+    console.error(result.valid ? '\n⚠️ VALIDATION PASSED WITH WARNINGS\n' : '\n❌ VALIDATION FAILED\n');
     result.issues.forEach((e, i) => {
       console.error(`  ${i + 1}. [${e.severity}] ${e.code}: ${e.msg}`);
     });

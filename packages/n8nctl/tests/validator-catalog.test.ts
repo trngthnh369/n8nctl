@@ -47,6 +47,23 @@ describe('transformToCatalog', () => {
     expect(http.enums?.method).toEqual(['GET', 'POST']);
     expect(cat._meta?.description).toContain('n8n.test');
   });
+  it('maps resourceLocator and json to any so both string and object forms validate cleanly', () => {
+    const richNodes: NodeDescription[] = [
+      {
+        name: 'n8n-nodes-base.googleSheets',
+        displayName: 'Google Sheets',
+        version: 4,
+        properties: [
+          { name: 'documentId', type: 'resourceLocator', required: true },
+          { name: 'jsonBody', type: 'json' },
+        ],
+      },
+    ];
+    const cat = transformToCatalog(richNodes, 'https://n8n.test');
+    const sheets = cat.nodes['n8n-nodes-base.googleSheets'];
+    expect(sheets.required.documentId).toBe('any');
+    expect(sheets.optional.jsonBody).toBe('any');
+  });
 });
 
 describe('resolveSyncedCatalog', () => {

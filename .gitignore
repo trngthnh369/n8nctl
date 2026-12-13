@@ -21,3 +21,6 @@ _release/
 
 # Claude Code task-tracker
 .claude/
+
+# Local planning & multi-agent run artifacts
+plans/

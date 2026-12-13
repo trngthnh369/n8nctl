@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] — 2026-12-13 (`execution stats`, `meta commands`, `--manifest`, security & contract fixes)
+
+### Added
+
+- **`execution stats`** — 3-pass reliability scorecard, oldest-stuck `running`/`waiting` run detection, and deterministic top-50 redacted error clustering.
+- **`meta commands`** — live Commander introspection emitting command resource/verb/mutating/destructive/session metadata for external agent guards (`n8nkit`).
+- **`workflow backup --manifest [path]`** — writes and emits a SHA-256 integrity manifest alongside workflow backups (`--json` supported).
+- Exported `SECRET_PATTERNS` from `@trngthnh369/n8n-workflow-validator` as a single source of truth for downstream guards.
+
+### Fixed
+
+- **Validator `E050` secret redaction**: replaced raw 30-char secret echo with safe `redactSecretSnippet()` (`XXXX***`) and deduped OpenSSH PEM regex.
+- **`user invite`**: flattened Commander v12 nested variadic `<emails...>` arguments.
+- **`workflow verify`**: fixed inverted `expect.nodeErrors` boolean polarity and checked final/all loop iterations in `runData`.
+- **`catalog sync`**: mapped `resourceLocator` and `json` properties to `'any'` so both modern object/string representations validate cleanly without false positives.
+- **Output contracts**: honored `--json`/`--jq`/`--template` on `workflow validate`, `workflow diff` (incl. 0 changes), `workflow deploy --dry-run`, `workflow promote --dry-run`; prevented `mcp compare` from appending plain text on non-TTY pipes; allowed `mcp info/config --endpoint` offline; emitted NDJSON `cli-error` lines in `handleError`; avoided `NO_COLOR=""` false positive.
+
 ## [1.8.1] — 2026-08-14 (`--dry-run` no longer mutates on activate/deactivate)
 
 ### Fixed

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { withAction } from '../../lib/runtime.js';
 import { ValidationError } from '../../lib/errors.js';
 import { c } from '../../lib/io.js';
+import { printData } from '../../lib/output.js';
 import type { Factory } from '../../factory.js';
 import type { Workflow } from '../../types/n8n.js';
 
@@ -35,20 +36,25 @@ export async function diffHandler(
   const remote = await client.get<Workflow>(`/workflows/${encodeURIComponent(id)}`);
 
   const changes = computeDiff(remote, local);
+  const machineReadable = Boolean(opts.full || factory.flags.json || factory.flags.jq || factory.flags.template);
 
-  if (changes.length === 0) {
-    factory.io.stdout.write(`${c.green('✓')} no differences — local matches deployed\n`);
-    return;
-  }
-
-  if (opts.full || factory.flags.json) {
+  if (machineReadable) {
     const fullPayload = {
       workflowId: id,
       remoteName: remote.name,
       localName: local.name,
+      identical: changes.length === 0,
       changes,
     };
-    factory.io.stdout.write(JSON.stringify(fullPayload, null, 2) + '\n');
+    await printData(fullPayload, {
+      io: factory.io,
+      opts: opts.full && !factory.flags.jq && !factory.flags.template ? { ...factory.flags, json: true } : factory.flags,
+    });
+    return;
+  }
+
+  if (changes.length === 0) {
+    factory.io.stdout.write(`${c.green('✓')} no differences — local matches deployed\n`);
     return;
   }
 

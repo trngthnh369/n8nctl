@@ -216,6 +216,14 @@ Show n8n MCP endpoint, official CLI positioning, and production safety guardrail
   - `--endpoint <url>` — Override MCP endpoint (default: <host>/mcp-server/http)
   - `--token-env <name>` — Environment variable that stores the MCP bearer token
 
+## meta
+
+Introspect CLI command metadata for agent guards and docs
+
+### `meta commands`
+
+List all CLI commands with mutability, alias, and session metadata
+
 ## node
 
 Inspect node types from THIS instance’s live catalog (incl. community nodes)
@@ -414,6 +422,7 @@ Archive a workflow (reversible; use `unarchive` to restore). The safe alternativ
 Backup a workflow to a timestamped JSON file
 
   - `-o, --output <dir>` — Output directory (default: ./_backups)
+  - `--manifest [path]` — Also write a SHA-256 integrity manifest JSON alongside the backup (or to <path>)
 
 ### `workflow create <file>`
 
@@ -620,7 +629,7 @@ Update an existing workflow from a JSON file (use "-" for stdin)
 
 ### `workflow validate <file>`
 
-Validate a workflow JSON file locally (6-layer check)
+Validate a workflow JSON file locally (7-layer check)
 
   - `--strict` — Fail on MEDIUM-severity issues too (alias of --policy strict)
   - `--policy <p>` — Severity policy: dev (CRITICAL blocks) | ci (CRITICAL+HIGH, default) | strict (+MEDIUM). Named --policy because --profile is the global auth-profile flag.

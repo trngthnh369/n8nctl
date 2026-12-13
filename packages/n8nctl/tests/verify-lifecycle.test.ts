@@ -87,6 +87,25 @@ describe('verifyExecution — CẦN tier (ported 1:1 from test-gate.js)', () => 
     expect(r.checks.some((c) => /data unavailable/i.test(c.msg))).toBe(true);
   });
 
+  it('fails CẦN listing node errors from runData even when nodeErrors: true is set explicitly', () => {
+    const exec = makeExec({}, {
+      Good: okRun([{ a: 1 }]),
+      Bad: [{ startTime: 0, executionTime: 5, error: { message: 'boom' } }],
+    }, 'Bad');
+    const r = verifyExecution(exec, { version: 'v1', nodeErrors: true });
+    expect(r.gate).toBe('FAIL_CAN');
+    expect(r.checks.some((c) => /Bad\[0\]: boom/.test(c.msg))).toBe(true);
+  });
+
+  it('skips nodeErrors check only when nodeErrors: false is explicitly set', () => {
+    const exec = makeExec({}, {
+      Good: okRun([{ a: 1 }]),
+      Bad: [{ startTime: 0, executionTime: 5, error: { message: 'boom' } }, ...okRun([{ ok: 1 }])],
+    }, 'Bad');
+    const r = verifyExecution(exec, { version: 'v1', nodeErrors: false });
+    expect(r.gate).toBe('PASS');
+  });
+
   it('skips last-node check when expectation disables it (superset)', () => {
     const exec = makeExec({}, { Done: okRun([]) }, 'Done');
     const r = verifyExecution(exec, { version: 'v1', lastNodeOutput: false });

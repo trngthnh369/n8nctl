@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
 import { withAction } from '../../lib/runtime.js';
-import { printData } from '../../lib/output.js';
+import { printData, printMutation } from '../../lib/output.js';
 import { ValidationError, ApiError, AssertionFailedError } from '../../lib/errors.js';
 import { c } from '../../lib/io.js';
 import { readJsonSource } from '../../lib/stdin.js';
@@ -147,7 +147,17 @@ export async function deployHandler(
   }
 
   if (factory.flags.dryRun) {
-    factory.io.stdout.write(
+    await printMutation(
+      { io: factory.io, opts: factory.flags },
+      {
+        dryRun: true,
+        mode: willCreate ? 'create' : 'update',
+        targetId: targetId ?? null,
+        name,
+        activate: Boolean(opts.activate),
+        run: Boolean(opts.run || expectation),
+        source,
+      },
       `${c.yellow('[dry-run]')} would ${willCreate ? 'CREATE' : `UPDATE ${targetId}`} "${name}"` +
         `${opts.activate ? ' + activate' : ''}${opts.run ? ' + run + verify' : ''} (from ${source})\n`,
     );

@@ -5,6 +5,7 @@ import { validate as runValidate } from '@trngthnh369/n8n-workflow-validator';
 import { withAction } from '../../lib/runtime.js';
 import { ValidationError } from '../../lib/errors.js';
 import { c } from '../../lib/io.js';
+import { printData } from '../../lib/output.js';
 import { normalizeWorkflow } from '../../lib/normalize.js';
 import { readConfigSync } from '../../lib/config.js';
 import { resolveSyncedCatalog } from '../../lib/validator-catalog.js';
@@ -76,6 +77,25 @@ export async function validateHandler(
     ...(catalog ? { catalog } : {}),
   });
 
+  const machineReadable = Boolean(factory.flags.json || factory.flags.jq || factory.flags.template);
+  if (machineReadable) {
+    const policy = opts.policy ?? (opts.strict ? 'strict' : 'ci');
+    await printData(
+      {
+        valid: result.valid,
+        file: absPath,
+        nodeCount: result.nodeCount,
+        policy,
+        issues: result.issues,
+      },
+      { io: factory.io, opts: factory.flags },
+    );
+    if (!result.valid) {
+      throw new ValidationError('Validation failed');
+    }
+    return;
+  }
+
   if (result.valid && result.issues.length === 0) {
     factory.io.stdout.write(
       `${c.green('✓')} ${path.basename(absPath)} passed validation (${result.nodeCount} nodes)\n`,
@@ -108,7 +128,7 @@ export async function validateHandler(
 
 export function createValidateCommand(): Command {
   return new Command('validate')
-    .description('Validate a workflow JSON file locally (6-layer check)')
+    .description('Validate a workflow JSON file locally (7-layer check)')
     .argument('<file>', 'path to workflow JSON file')
     .option('--strict', 'Fail on MEDIUM-severity issues too (alias of --policy strict)')
     .option(

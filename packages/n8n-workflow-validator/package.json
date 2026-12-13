@@ -1,7 +1,7 @@
 {
   "name": "@trngthnh369/n8n-workflow-validator",
-  "version": "0.6.0",
-  "description": "Offline validator for n8n workflow JSON — 6-layer checks (structural, referential, expressions, secrets, node sanity, parameter types).",
+  "version": "0.6.1",
+  "description": "Offline validator for n8n workflow JSON — 7-layer checks (structural, referential, expressions, secrets, node sanity, parameter types, settings hygiene).",
   "keywords": [
     "n8n",
     "validator",

@@ -66,25 +66,55 @@ export function applyProfileHostPrecedence(
   if (sources.apiKey === 'env') delete flags.apiKey;
 }
 
-function handleError(err: unknown, factory: Factory): never {
+function handleError(err: unknown, factory: Factory): void {
   const { io } = factory;
 
   if (err instanceof N8nCtlError) {
-    io.stderr.write(`${c.red('error')}: ${scrubAnsi(err.message)}\n`);
-    if (err.hint) io.stderr.write(`${c.yellow('hint')}: ${scrubAnsi(err.hint)}\n`);
-    process.exit(err.exitCode);
+    if (io.logFormat === 'ndjson') {
+      io.event('cli-error', {
+        level: 'error',
+        code: err.name,
+        exitCode: err.exitCode,
+        message: scrubAnsi(err.message),
+        ...(err.hint ? { hint: scrubAnsi(err.hint) } : {}),
+      });
+    } else {
+      io.stderr.write(`${c.red('error')}: ${scrubAnsi(err.message)}\n`);
+      if (err.hint) io.stderr.write(`${c.yellow('hint')}: ${scrubAnsi(err.hint)}\n`);
+    }
+    process.exitCode = err.exitCode;
+    return;
   }
 
   if (err instanceof Error) {
-    io.stderr.write(`${c.red('error')}: ${scrubAnsi(err.message)}\n`);
-    if (process.env.N8NCTL_DEBUG === '1' && err.stack) {
-      io.stderr.write(`${c.dim(err.stack)}\n`);
+    if (io.logFormat === 'ndjson') {
+      io.event('cli-error', {
+        level: 'error',
+        code: err.name,
+        exitCode: ExitCode.InternalError,
+        message: scrubAnsi(err.message),
+      });
     } else {
-      io.stderr.write(`${c.dim('run with N8NCTL_DEBUG=1 for full stack trace')}\n`);
+      io.stderr.write(`${c.red('error')}: ${scrubAnsi(err.message)}\n`);
+      if (process.env.N8NCTL_DEBUG === '1' && err.stack) {
+        io.stderr.write(`${c.dim(err.stack)}\n`);
+      } else {
+        io.stderr.write(`${c.dim('run with N8NCTL_DEBUG=1 for full stack trace')}\n`);
+      }
     }
-    process.exit(ExitCode.InternalError);
+    process.exitCode = ExitCode.InternalError;
+    return;
   }
 
-  io.stderr.write(`${c.red('error')}: unknown failure — ${scrubAnsi(String(err))}\n`);
-  process.exit(ExitCode.InternalError);
+  if (io.logFormat === 'ndjson') {
+    io.event('cli-error', {
+      level: 'error',
+      code: 'UnknownError',
+      exitCode: ExitCode.InternalError,
+      message: scrubAnsi(String(err)),
+    });
+  } else {
+    io.stderr.write(`${c.red('error')}: unknown failure — ${scrubAnsi(String(err))}\n`);
+  }
+  process.exitCode = ExitCode.InternalError;
 }

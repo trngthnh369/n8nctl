@@ -9,9 +9,9 @@
 
 ## Features
 
-- Full workflow lifecycle (`list`, `get`, `create`, `update`, `activate`, `run`, `verify`, `promote`, `backup`, `rollback`, `delete`)
-- Trigger workflows: `workflow run` (headless via internal /rest) and `workflow trigger-webhook`
-- Execution inspection (`execution list/get/retry`) with logs
+- Full workflow lifecycle (`list`, `get`, `create`, `update`, `deploy`, `activate`, `deactivate`, `archive`, `unarchive`, `run`, `verify`, `promote`, `backup --manifest`, `rollback`, `delete`)
+- Execution analytics & inspection (`execution stats` with stuck-run + top-50 error clustering, `list`, `get`, `logs`, `last-error`, `wait`, `retry`)
+- Live node & catalog tooling (`node list/search/describe`, `catalog sync/show/reset`, `audit`, `doctor`, `meta commands --json`)
 - Layered auth: `--api-key` → `$N8N_API_KEY` → OS keyring (keytar) → config file
 - **Multi-instance profiles** (dev/staging/prod) — switch with one command
 - Universal `--json` / `--jq` / `--template` output trio (gh-style)
@@ -71,28 +71,31 @@ See [the umbrella README](../../README.md) for the full monorepo context.
 |---------|-------------|
 | `workflow list [--active] [--tag <t>]` | List workflows |
 | `workflow get <id> [-o <file>]` | Fetch workflow JSON |
+| `workflow deploy <file> [--activate] [--run]` | Create/update + auto-validate + optional activate & verify |
 | `workflow create <file>` | Create from JSON file |
 | `workflow update <id> <file>` | Update from JSON file |
-| `workflow activate <id>` | Activate workflow |
-| `workflow deactivate <id>` | Deactivate workflow |
+| `workflow activate <id>` | Activate workflow (`--dry-run` supported) |
+| `workflow deactivate <id>` | Deactivate workflow (`--dry-run` supported) |
 | `workflow run <id> [--trigger <n>] [--wait]` | Execute headless via internal /rest (needs `auth login --session`) |
 | `workflow trigger-webhook <id> [--data <json>]` | POST to a workflow's webhook URL |
 | `workflow verify <id> [--expect <file>]` | Gate an execution against expectations (exit 6 on failed assertion) |
-| `workflow backup <id> [-o <dir>]` | Backup to timestamped file |
+| `workflow backup <id> [-o <dir>] [--manifest]` | Backup to timestamped file (+ optional SHA-256 manifest) |
 | `workflow archive <id>` | Archive a workflow (reversible; forces it inactive) — the safe alternative to `delete` |
 | `workflow unarchive <id>` | Restore an archived workflow (leaves it inactive) |
 | `workflow delete <id> [--yes]` | Delete workflow (permanent) |
-| `workflow validate <file> [--strict]` | Offline 7-layer validation |
+| `workflow validate <file> [--policy dev\|ci\|strict] [--fix]` | Offline 7-layer validation |
 
-> This table covers the common verbs. Run `n8nctl workflow --help` for the full
+> This table covers the common verbs. Run `n8nctl workflow --help` (or `n8nctl meta commands --json`) for the full
 > lifecycle set (`normalize`, `scaffold`, `diff`, `restore`, `rollback`,
-> `promote`, `export-all`, `import`, `watch`, `schema`, `refresh`, `status`, `tag`).
+> `promote`, `export-all`, `import`, `watch`, `schema`, `refresh`, `status`, `tag`, `transfer`).
 
 ### execution
 | Command | Description |
 |---------|-------------|
+| `execution stats [--since <w>] [--limit <n>]` | Reliability rate, stuck `running`/`waiting` runs, redacted top-50 error clusters |
 | `execution list [--workflow <id>] [--limit <n>]` | List executions |
 | `execution get <id> [--logs]` | Get execution details |
+| `execution logs <id>` / `last-error --workflow <id>` | Print compact node-level execution logs or latest failure |
 | `execution retry <id>` | Retry a failed execution (internal /rest — needs `auth login --session`) |
 
 ### credential

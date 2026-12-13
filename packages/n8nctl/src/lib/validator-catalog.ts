@@ -29,7 +29,6 @@ function toParamType(t: string | undefined): ParamType {
     case 'options': // single choice; value is a string (enum captured separately)
     case 'dateTime':
     case 'color':
-    case 'resourceLocator':
     case 'credentialsSelect':
       return 'string';
     case 'number':
@@ -40,8 +39,9 @@ function toParamType(t: string | undefined): ParamType {
       return 'array';
     case 'collection':
     case 'fixedCollection':
-    case 'json':
       return 'object';
+    case 'resourceLocator': // accepts legacy string ID or modern { __rl: true, value, mode } object
+    case 'json': // accepts JSON string/expression or parsed object
     default:
       return 'any';
   }

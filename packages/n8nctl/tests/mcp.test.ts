@@ -46,4 +46,26 @@ describe('mcp commands', () => {
       'n8nctl',
     ]);
   });
+
+  it('allows mcp config with explicit --endpoint without requiring profile auth', async () => {
+    const env = makeFakeFactory({ json: true });
+    env.factory.auth = async () => {
+      throw new Error('auth should not be called when --endpoint is given');
+    };
+
+    await mcpConfigHandler(
+      env.factory,
+      { client: 'claude', endpoint: 'https://custom.n8n.local/mcp-server/http' },
+      [],
+    );
+    const data = JSON.parse(env.stdout());
+    expect(data.endpoint).toBe('https://custom.n8n.local/mcp-server/http');
+  });
+
+  it('never appends plain text after JSON table on non-TTY compare output', async () => {
+    const env = makeFakeFactory(); // isTTY defaults to false, no --json flag
+    await mcpCompareHandler(env.factory, {}, []);
+    expect(() => JSON.parse(env.stdout())).not.toThrow();
+    expect(env.stdout()).not.toContain('Recommended:');
+  });
 });

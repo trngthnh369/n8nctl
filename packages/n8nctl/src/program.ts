@@ -17,6 +17,7 @@ import { createSourceControlCommand } from './commands/source-control/index.js';
 import { createNodeCommand } from './commands/node/index.js';
 import { createCatalogCommand } from './commands/catalog/index.js';
 import { createMcpCommand } from './commands/mcp/index.js';
+import { createMetaCommand } from './commands/meta/index.js';
 
 const require = createRequire(import.meta.url);
 const pkg = require('../package.json') as { version: string };
@@ -72,6 +73,7 @@ export function buildProgram(): Command {
   program.addCommand(createCatalogCommand());
   program.addCommand(createAuditCommand());
   program.addCommand(createDoctorCommand());
+  program.addCommand(createMetaCommand(buildProgram));
   program.addCommand(createCompletionCommand(buildProgram));
 
   return program;

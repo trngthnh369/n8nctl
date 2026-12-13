@@ -66,4 +66,17 @@ describe('v0.2.0 secret patterns (Tier A #1)', () => {
       expect(r.issues.some((i) => i.code === 'E050'), `false positive on "${s}"`).toBe(false);
     }
   });
+
+  it('redacts matched secret values instead of echoing raw tokens in E050 issues', () => {
+    const aws = join('AKIA', 'IOSFODNN7EXAMPLE');
+    const openai = join('sk', '-proj-', 'abcdefghijklmnopqrstuvwxyz1234567890ABCDEFGHIJ');
+    const r = validate(wfWithString(`${aws} ${openai}`));
+    const e050s = r.issues.filter((i) => i.code === 'E050');
+    expect(e050s.length).toBeGreaterThanOrEqual(2);
+    for (const issue of e050s) {
+      expect(issue.msg).not.toContain('IOSFODNN7EXAMPLE');
+      expect(issue.msg).not.toContain('abcdefghijklmnopqrstuvwxyz');
+      expect(issue.msg).toContain('***');
+    }
+  });
 });

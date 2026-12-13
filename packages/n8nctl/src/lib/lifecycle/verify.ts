@@ -120,7 +120,7 @@ export function verifyExecution(exec: ExecutionLike, expect: Expectation): Verif
   } else {
     const { runData, lastNodeExecuted } = result;
 
-    if (expect.nodeErrors !== true) {
+    if (expect.nodeErrors !== false) {
       const failedNodes: string[] = [];
       for (const [nodeName, runs] of Object.entries(runData)) {
         (runs ?? []).forEach((run, ri) => {
@@ -137,7 +137,8 @@ export function verifyExecution(exec: ExecutionLike, expect: Expectation): Verif
     }
 
     if (expect.lastNodeOutput !== false) {
-      const lastRun = lastNodeExecuted ? runData[lastNodeExecuted]?.[0] : undefined;
+      const lastRuns = lastNodeExecuted ? runData[lastNodeExecuted] : undefined;
+      const lastRun = Array.isArray(lastRuns) && lastRuns.length > 0 ? lastRuns[lastRuns.length - 1] : undefined;
       const lastOutput = lastRun?.data?.main?.[0] ?? [];
       if (!Array.isArray(lastOutput) || lastOutput.length === 0) {
         add('can', 'FAIL', `last node "${lastNodeExecuted ?? '(unknown)'}" produced no output items`);
@@ -162,12 +163,15 @@ export function verifyExecution(exec: ExecutionLike, expect: Expectation): Verif
         add('can', 'OK', `node "${nodeExpect.name}" did not run (as expected)`);
         continue;
       }
-      const items = runs[0]?.data?.main?.[0] ?? [];
-      if (nodeExpect.minItems !== undefined && (!Array.isArray(items) || items.length < nodeExpect.minItems)) {
+      const totalItems = runs.reduce((sum, r) => {
+        const items = r?.data?.main?.[0];
+        return sum + (Array.isArray(items) ? items.length : 0);
+      }, 0);
+      if (nodeExpect.minItems !== undefined && totalItems < nodeExpect.minItems) {
         add(
           'can',
           'FAIL',
-          `node "${nodeExpect.name}" produced ${Array.isArray(items) ? items.length : 0} item(s), expected >= ${nodeExpect.minItems}`,
+          `node "${nodeExpect.name}" produced ${totalItems} item(s), expected >= ${nodeExpect.minItems}`,
         );
       } else {
         add('can', 'OK', `node "${nodeExpect.name}" ran${nodeExpect.minItems !== undefined ? ` with >= ${nodeExpect.minItems} item(s)` : ''}`);
@@ -176,7 +180,8 @@ export function verifyExecution(exec: ExecutionLike, expect: Expectation): Verif
 
     // ============ ĐỦ (should) ============
     if (expect.fields && expect.fields.length > 0) {
-      const lastRun = lastNodeExecuted ? runData[lastNodeExecuted]?.[0] : undefined;
+      const lastRuns = lastNodeExecuted ? runData[lastNodeExecuted] : undefined;
+      const lastRun = Array.isArray(lastRuns) && lastRuns.length > 0 ? lastRuns[lastRuns.length - 1] : undefined;
       const lastOutput = lastRun?.data?.main?.[0] ?? [];
       const firstItem = (lastOutput[0]?.json ?? {}) as Record<string, unknown>;
       const missing = expect.fields.filter((f) => !(f in firstItem) || firstItem[f] == null);

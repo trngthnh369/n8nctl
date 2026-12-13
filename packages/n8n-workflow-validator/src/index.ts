@@ -1,4 +1,4 @@
-export { validate } from './validator.js';
+export { validate, SECRET_PATTERNS } from './validator.js';
 export { loadCatalog, clearCatalogCache } from './catalog.js';
 export type {
   ValidationIssue,
