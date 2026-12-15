@@ -1,6 +1,6 @@
 # SESSION_REST_CONTRACT — n8n /rest internal API (session mode)
 
-> **Phase 0 RAN 2026-06-09 on n8npc.khoahrv.id.vn (n8n 1.122.5).**
+> **Phase 0 RAN 2026-06-09 on a self-hosted n8n 1.122.5 instance.**
 > Status: **POC INVALIDATES THE ORIGINAL FEATURE PREMISE — see findings.**
 
 ## ⚠️ PHASE 0 FINDINGS (decision-changing)
